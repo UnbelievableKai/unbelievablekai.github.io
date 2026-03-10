@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>더하기 빼기 문제</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            text-align: center;
+            min-width: 350px;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .progress {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+        .problem {
+            font-size: 48px;
+            font-weight: bold;
+            color: #333;
+            margin: 30px 0;
+        }
+        input[type="number"] {
+            font-size: 24px;
+            padding: 10px 15px;
+            width: 150px;
+            text-align: center;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        input[type="number"]:focus {
+            border-color: #667eea;
+        }
+        .feedback {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            min-height: 30px;
+        }
+        .correct {
+            color: #28a745;
+        }
+        .incorrect {
+            color: #dc3545;
+        }
+        .result {
+            display: none;
+        }
+        .result.show {
+            display: block;
+        }
+        .score {
+            font-size: 36px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 20px 0;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+        .cat {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            display: none;
+            z-index: 1000;
+            pointer-events: none;
+        }
+        .cat.show {
+            display: block;
+        }
+        .cat.dance {
+            animation: dance 0.3s ease-in-out infinite;
+        }
+        .cat.cry {
+            animation: cry 0.5s ease-in-out infinite;
+        }
+        @keyframes dance {
+            0%, 100% { transform: translate(-50%, -50%) rotate(-15deg); }
+            50% { transform: translate(-50%, -50%) rotate(15deg); }
+        }
+        @keyframes cry {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(0.9); }
+        }
+    </style>
+</head>
+<body>
+    <div class="cat" id="cat"></div>
+    <div class="container">
+        <h1>더하기 빼기 문제</h1>
+        <div id="quiz">
+            <div class="progress">문제 <span id="current">1</span>/10</div>
+            <div class="problem" id="problem"></div>
+            <input type="number" id="answer" placeholder="답 입력" autocomplete="off">
+            <div class="feedback" id="feedback"></div>
+        </div>
+        <div id="result" class="result">
+            <div class="score">점수: <span id="score">0</span>/10</div>
+            <button onclick="restart()">다시 풀기</button>
+        </div>
+    </div>
+    <script>
+        let currentProblem = 0;
+        let score = 0;
+        let problems = [];
+        let correctAnswer = 0;
+        let isAnswered = false;
+
+        function generateProblems() {
+            problems = [];
+            for (let i = 0; i < 10; i++) {
+                let num1 = Math.floor(Math.random() * 10) + 1;
+                let num2 = Math.floor(Math.random() * 10) + 1;
+                let operator = Math.random() > 0.5 ? '+' : '-';
+                let answer;
+
+                if (operator === '+') {
+                    answer = num1 + num2;
+                } else {
+                    if (num1 < num2) {
+                        [num1, num2] = [num2, num1];
+                    }
+                    answer = num1 - num2;
+                }
+
+                problems.push({ num1, num2, operator, answer });
+            }
+        }
+
+        function displayProblem() {
+            const problem = problems[currentProblem];
+            correctAnswer = problem.answer;
+            isAnswered = false;
+
+            document.getElementById('problem').textContent =
+                problem.num1 + ' ' + problem.operator + ' ' + problem.num2 + ' = ?';
+            document.getElementById('current').textContent = currentProblem + 1;
+
+            const answerInput = document.getElementById('answer');
+            answerInput.value = '';
+            answerInput.focus();
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('feedback').className = 'feedback';
+            document.getElementById('cat').classList.remove('show');
+        }
+
+        function showCat(isCorrect) {
+            const cat = document.getElementById('cat');
+            cat.textContent = isCorrect ? '🐱' : '😿';
+            cat.className = 'cat show ' + (isCorrect ? 'dance' : 'cry');
+            setTimeout(function() {
+                cat.classList.remove('show', 'dance', 'cry');
+            }, 800);
+        }
+
+        function checkAnswer() {
+            if (isAnswered) return;
+
+            const userAnswer = parseInt(document.getElementById('answer').value);
+            const feedback = document.getElementById('feedback');
+
+            if (isNaN(userAnswer)) {
+                feedback.textContent = '숫자를 입력하세요!';
+                feedback.className = 'feedback';
+                return;
+            }
+
+            isAnswered = true;
+
+            if (userAnswer === correctAnswer) {
+                score++;
+                feedback.textContent = '정답!';
+                feedback.className = 'feedback correct';
+                showCat(true);
+            } else {
+                feedback.textContent = '오답! 정답은 ' + correctAnswer + '입니다.';
+                feedback.className = 'feedback incorrect';
+                showCat(false);
+            }
+
+            setTimeout(function() {
+                currentProblem++;
+                if (currentProblem < 10) {
+                    displayProblem();
+                } else {
+                    showResult();
+                }
+            }, 1000);
+        }
+
+        function showResult() {
+            document.getElementById('quiz').style.display = 'none';
+            document.getElementById('result').classList.add('show');
+            document.getElementById('score').textContent = score;
+        }
+
+        function restart() {
+            currentProblem = 0;
+            score = 0;
+            generateProblems();
+            document.getElementById('quiz').style.display = 'block';
+            document.getElementById('result').classList.remove('show');
+            displayProblem();
+        }
+
+        document.getElementById('answer').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+
+        generateProblems();
+        displayProblem();
+    </script>
+</body>
+</html>
